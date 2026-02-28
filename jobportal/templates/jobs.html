@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Jobs — TalentLink{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <div>
+            <h1 style="font-family:'Clash Display',sans-serif;font-size:28px;font-weight:700;">Find Your Next Role</h1>
+            <p style="color:var(--muted);font-size:14px;margin-top:4px;">{{ jobs|length }} opportunities available</p>
+        </div>
+        {% if user.role == 'recruiter' %}
+        <a href="/jobs/post" class="btn btn-primary">+ Post a Job</a>
+        {% endif %}
+    </div>
+
+    <!-- Search & Filter -->
+    <div class="card" style="margin-bottom:20px;">
+        <div class="card-body">
+            <form method="get" action="/jobs" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
+                <div style="flex:1;min-width:200px;">
+                    <label class="form-label">Search</label>
+                    <input type="text" name="q" class="form-input" placeholder="Job title, company, or skill..." value="{{ search }}">
+                </div>
+                <div>
+                    <label class="form-label">Type</label>
+                    <select name="type" class="form-select" style="width:160px;">
+                        <option value="">All Types</option>
+                        <option {% if request.args.get('type')=='Full-time' %}selected{% endif %}>Full-time</option>
+                        <option {% if request.args.get('type')=='Part-time' %}selected{% endif %}>Part-time</option>
+                        <option {% if request.args.get('type')=='Remote' %}selected{% endif %}>Remote</option>
+                        <option {% if request.args.get('type')=='Internship' %}selected{% endif %}>Internship</option>
+                        <option {% if request.args.get('type')=='Contract' %}selected{% endif %}>Contract</option>
+                    </select>
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    <a href="/jobs" class="btn btn-ghost" style="margin-left:8px;">Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Jobs Grid -->
+    {% if not jobs %}
+    <div class="card" style="padding:60px;text-align:center;">
+        <div style="font-size:48px;margin-bottom:16px;">🔍</div>
+        <div style="font-family:'Clash Display',sans-serif;font-size:22px;margin-bottom:8px;">No jobs found</div>
+        <div style="color:var(--muted);">Try a different search term or clear filters.</div>
+        <a href="/jobs" class="btn btn-primary" style="margin-top:20px;">Clear Filters</a>
+    </div>
+    {% endif %}
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;">
+        {% for job in jobs %}
+        <div class="job-card">
+            <div style="display:flex;align-items:start;gap:12px;margin-bottom:12px;">
+                <div class="avatar avatar-md" style="background:linear-gradient(135deg,#{{ loop.index0 * 33 % 255 + 50 }}{{ loop.index0 * 77 % 200 + 50 }}ff,#6366f1);">{{ job.company[0].upper() }}</div>
+                <div style="flex:1;">
+                    <div style="font-weight:600;font-size:15px;">{{ job.company }}</div>
+                    <div style="font-size:12px;color:var(--muted);">{{ job.posted_at[:10] }}</div>
+                </div>
+                {% if user.role == 'student' %}
+                {% if job.id in user_apps %}
+                <span class="badge badge-green">✓ Applied</span>
+                {% endif %}
+                {% endif %}
+            </div>
+
+            <h3 style="font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px;">{{ job.title }}</h3>
+            
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                <span class="badge badge-purple">{{ job.job_type }}</span>
+                {% if job.location %}<span class="badge badge-gray">📍 {{ job.location }}</span>{% endif %}
+                {% if job.salary %}<span class="badge badge-green">💰 {{ job.salary }}</span>{% endif %}
+            </div>
+
+            <p style="font-size:13px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:12px;">{{ job.description }}</p>
+
+            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;">
+                {% for skill in job.skills_required[:4] %}
+                <span class="badge badge-purple" style="font-size:11px;">{{ skill }}</span>
+                {% endfor %}
+                {% if job.skills_required|length > 4 %}
+                <span class="badge badge-gray" style="font-size:11px;">+{{ job.skills_required|length - 4 }}</span>
+                {% endif %}
+            </div>
+
+            <div style="border-top:1px solid var(--border2);padding-top:12px;display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:12px;color:var(--muted);">{{ job.applicants }} applicants</span>
+                {% if user.role == 'student' %}
+                    {% if job.id not in user_apps %}
+                    <button class="btn btn-primary btn-sm" onclick="openApplyModal('{{ job.id }}','{{ job.title }}','{{ job.company }}')">Apply Now</button>
+                    {% else %}
+                    <span class="badge badge-green">Applied ✓</span>
+                    {% endif %}
+                {% else %}
+                <span class="badge badge-gray">Recruiter View</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Apply Modal (same as feed) -->
+<div class="modal-overlay" id="applyModal">
+    <div class="modal">
+        <h3 class="modal-title">Apply for <span id="applyJobTitle"></span></h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:20px;">at <span id="applyCompany" style="color:#a78bfa;"></span></p>
+        <form id="applyForm" enctype="multipart/form-data">
+            <input type="hidden" id="applyJobId">
+            <div class="form-group">
+                <label class="form-label">Resume (PDF) — Optional</label>
+                <input type="file" name="resume" accept=".pdf" class="form-input">
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">We'll calculate your skill match score</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Cover Letter</label>
+                <textarea name="cover_letter" class="form-textarea" placeholder="Why are you a great fit?"></textarea>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('applyModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="applySubmitBtn">Submit Application</button>
+            </div>
+        </form>
+        <div id="applyResult" style="display:none;text-align:center;padding:24px;">
+            <div style="font-size:48px;margin-bottom:12px;">🎉</div>
+            <div style="font-family:'Clash Display',sans-serif;font-size:22px;margin-bottom:8px;">Application Sent!</div>
+            <div id="applyScoreMsg" style="color:var(--muted);"></div>
+            <button class="btn btn-primary" style="margin-top:16px;" onclick="location.reload()">Done</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openApplyModal(jobId, title, company) {
+    document.getElementById('applyJobId').value = jobId;
+    document.getElementById('applyJobTitle').textContent = title;
+    document.getElementById('applyCompany').textContent = company;
+    document.getElementById('applyForm').style.display = 'block';
+    document.getElementById('applyResult').style.display = 'none';
+    openModal('applyModal');
+}
+
+document.getElementById('applyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const jobId = document.getElementById('applyJobId').value;
+    const btn = document.getElementById('applySubmitBtn');
+    btn.textContent = 'Submitting...'; btn.disabled = true;
+    const fd = new FormData(e.target);
+    const res = await fetch(`/jobs/apply/${jobId}`, { method:'POST', body:fd });
+    const data = await res.json();
+    if(data.success) {
+        document.getElementById('applyForm').style.display = 'none';
+        document.getElementById('applyResult').style.display = 'block';
+        document.getElementById('applyScoreMsg').textContent = data.score ? `Your resume matched ${data.score}% of required skills!` : 'Application received successfully!';
+    } else {
+        showToast(data.error || 'Error', 'error');
+        btn.textContent = 'Submit Application'; btn.disabled = false;
+    }
+});
+</script>
+{% endblock %}

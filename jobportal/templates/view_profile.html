@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ target.name }} — TalentLink{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="grid-2col">
+        <aside>
+            <div class="card" style="overflow:hidden;">
+                <div style="height:80px;background:linear-gradient(135deg,#6366f1,#06d6a0);"></div>
+                <div style="padding:0 24px 24px;margin-top:-40px;">
+                    <div class="avatar avatar-lg" style="border:4px solid #0f1024;margin-bottom:14px;">{{ target.name[0].upper() }}</div>
+                    <div style="font-family:'Clash Display',sans-serif;font-size:22px;font-weight:700;">{{ target.name }}</div>
+                    {% if target.headline %}<div style="font-size:14px;color:var(--muted);margin-top:4px;">{{ target.headline }}</div>{% endif %}
+                    {% if target.role == 'recruiter' and target.company %}<div style="font-size:14px;color:#a78bfa;margin-top:4px;">🏢 {{ target.company }}</div>{% endif %}
+                    {% if target.location %}<div style="font-size:13px;color:var(--muted);margin-top:6px;">📍 {{ target.location }}</div>{% endif %}
+                    <div style="display:flex;gap:20px;margin:16px 0;padding-top:14px;border-top:1px solid var(--border2);">
+                        <div><div style="font-size:18px;font-weight:700;color:#a78bfa;">{{ target.connections|length }}</div><div style="font-size:12px;color:var(--muted);">Connections</div></div>
+                        <div><div style="font-size:18px;font-weight:700;color:#06d6a0;">{{ target.skills|length }}</div><div style="font-size:12px;color:var(--muted);">Skills</div></div>
+                    </div>
+                    {% if target.id != session.user_id %}
+                    <button id="connectBtn" onclick="toggleConnect('{{ target.id }}')" class="btn {% if is_connected %}btn-outline{% else %}btn-primary{% endif %}" style="width:100%;justify-content:center;">
+                        {{ '✓ Connected' if is_connected else '+ Connect' }}
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% if target.skills %}
+            <div class="card" style="margin-top:16px;">
+                <div class="card-body">
+                    <div style="font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:12px;">Skills</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                        {% for skill in target.skills %}
+                        <span class="badge badge-purple">{{ skill }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </aside>
+
+        <div>
+            <div class="card" style="margin-bottom:16px;">
+                <div class="card-body">
+                    <div style="font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;margin-bottom:12px;">About</div>
+                    <p style="font-size:14px;color:var(--muted);line-height:1.7;">{{ target.bio or 'No bio yet.' }}</p>
+                </div>
+            </div>
+            {% if target.experience %}
+            <div class="card" style="margin-bottom:16px;">
+                <div class="card-body">
+                    <div style="font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;margin-bottom:12px;">💼 Experience</div>
+                    <p style="font-size:14px;color:var(--muted);line-height:1.7;white-space:pre-line;">{{ target.experience }}</p>
+                </div>
+            </div>
+            {% endif %}
+            {% if target.education %}
+            <div class="card" style="margin-bottom:16px;">
+                <div class="card-body">
+                    <div style="font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;margin-bottom:12px;">🎓 Education</div>
+                    <p style="font-size:14px;color:var(--muted);line-height:1.7;white-space:pre-line;">{{ target.education }}</p>
+                </div>
+            </div>
+            {% endif %}
+            {% if target.role == 'recruiter' and posted_jobs %}
+            <div class="card">
+                <div class="card-body">
+                    <div style="font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;margin-bottom:16px;">📋 Posted Jobs</div>
+                    {% for job in posted_jobs %}
+                    <div style="border:1px solid var(--border2);border-radius:12px;padding:14px;margin-bottom:10px;">
+                        <div style="font-weight:600;">{{ job.title }}</div>
+                        <div style="font-size:13px;color:var(--muted);">{{ job.company }} · {{ job.job_type }}</div>
+                        <div style="margin-top:8px;"><a href="/jobs" class="btn btn-primary btn-sm">Apply</a></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function toggleConnect(userId) {
+    const btn = document.getElementById('connectBtn');
+    const res = await fetch(`/connect/${userId}`, { method: 'POST' });
+    const data = await res.json();
+    if (data.connected !== undefined) {
+        btn.textContent = data.connected ? '✓ Connected' : '+ Connect';
+        btn.className = `btn ${data.connected ? 'btn-outline' : 'btn-primary'}`;
+        btn.style.cssText = 'width:100%;justify-content:center;';
+        showToast(data.connected ? 'Connected!' : 'Disconnected');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TalentLink{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Satoshi:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #04050f;
+            --surface: #0a0b1a;
+            --card: #0f1024;
+            --card2: #13142e;
+            --accent: #6366f1;
+            --accent2: #8b5cf6;
+            --accent3: #06d6a0;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text: #e8eaf6;
+            --muted: #6b7299;
+            --border: rgba(99,102,241,0.15);
+            --border2: rgba(255,255,255,0.06);
+            --shadow: 0 8px 32px rgba(0,0,0,0.4);
+            --glow: 0 0 40px rgba(99,102,241,0.15);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Satoshi',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+        a { color:inherit; text-decoration:none; }
+        
+        /* NAV */
+        .nav {
+            position:sticky; top:0; z-index:100;
+            background:rgba(4,5,15,0.85);
+            backdrop-filter:blur(20px);
+            border-bottom:1px solid var(--border2);
+            padding:0 24px;
+        }
+        .nav-inner {
+            max-width:1200px; margin:0 auto;
+            display:flex; align-items:center; gap:24px;
+            height:60px;
+        }
+        .nav-logo {
+            font-family:'Clash Display',sans-serif;
+            font-size:22px; font-weight:700;
+            background:linear-gradient(135deg,#6366f1,#a78bfa);
+            -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+            margin-right:8px; flex-shrink:0;
+        }
+        .nav-search {
+            flex:1; max-width:300px;
+            background:var(--card); border:1px solid var(--border);
+            border-radius:8px; padding:8px 14px;
+            color:var(--text); font-size:14px; outline:none;
+            transition:border 0.2s;
+        }
+        .nav-search:focus { border-color:var(--accent); }
+        .nav-links { display:flex; align-items:center; gap:4px; margin-left:auto; }
+        .nav-link {
+            display:flex; flex-direction:column; align-items:center; gap:2px;
+            padding:6px 14px; border-radius:8px; font-size:12px; color:var(--muted);
+            transition:all 0.2s; cursor:pointer; border:none; background:none;
+        }
+        .nav-link:hover, .nav-link.active { color:var(--text); background:var(--card); }
+        .nav-link svg { width:20px; height:20px; }
+        .nav-avatar {
+            width:36px; height:36px; border-radius:50%;
+            background:linear-gradient(135deg,var(--accent),var(--accent2));
+            display:flex; align-items:center; justify-content:center;
+            font-weight:700; font-size:15px; cursor:pointer;
+            border:2px solid var(--border);
+        }
+
+        /* LAYOUT */
+        .page { max-width:1200px; margin:0 auto; padding:24px 16px; }
+        .grid-3col { display:grid; grid-template-columns:280px 1fr 300px; gap:20px; align-items:start; }
+        .grid-2col { display:grid; grid-template-columns:280px 1fr; gap:20px; align-items:start; }
+
+        /* CARDS */
+        .card {
+            background:var(--card); border:1px solid var(--border2);
+            border-radius:16px; overflow:hidden;
+        }
+        .card-header { padding:20px 20px 0; }
+        .card-body { padding:20px; }
+        .card-title { font-family:'Clash Display',sans-serif; font-size:16px; font-weight:600; margin-bottom:4px; }
+        .card-sub { font-size:13px; color:var(--muted); }
+
+        /* BUTTONS */
+        .btn {
+            display:inline-flex; align-items:center; gap:8px;
+            padding:10px 20px; border-radius:8px; font-size:14px; font-weight:500;
+            border:none; cursor:pointer; transition:all 0.2s; font-family:'Satoshi',sans-serif;
+        }
+        .btn-primary { background:var(--accent); color:#fff; }
+        .btn-primary:hover { background:#5254e0; transform:translateY(-1px); }
+        .btn-outline { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+        .btn-outline:hover { background:var(--accent); color:#fff; }
+        .btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--border2); }
+        .btn-ghost:hover { color:var(--text); border-color:var(--border); }
+        .btn-danger { background:var(--danger); color:#fff; }
+        .btn-sm { padding:6px 14px; font-size:13px; }
+        .btn-green { background:var(--accent3); color:#000; }
+        .btn-green:hover { opacity:0.9; }
+
+        /* BADGES */
+        .badge {
+            display:inline-block; padding:3px 10px; border-radius:20px;
+            font-size:12px; font-weight:500;
+        }
+        .badge-purple { background:rgba(99,102,241,0.15); color:#a5b4fc; }
+        .badge-green { background:rgba(6,214,160,0.15); color:#06d6a0; }
+        .badge-yellow { background:rgba(245,158,11,0.15); color:#fbbf24; }
+        .badge-red { background:rgba(239,68,68,0.15); color:#f87171; }
+        .badge-gray { background:rgba(107,114,153,0.15); color:var(--muted); }
+
+        /* FORMS */
+        .form-group { margin-bottom:16px; }
+        .form-label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; font-weight:500; }
+        .form-input, .form-select, .form-textarea {
+            width:100%; padding:11px 14px;
+            background:var(--surface); border:1px solid var(--border2);
+            border-radius:10px; color:var(--text); font-size:14px;
+            outline:none; transition:border 0.2s; font-family:'Satoshi',sans-serif;
+        }
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color:var(--accent); box-shadow:0 0 0 3px rgba(99,102,241,0.1);
+        }
+        .form-textarea { resize:vertical; min-height:100px; }
+        .form-select { cursor:pointer; }
+        .form-select option { background:var(--card); }
+
+        /* ALERTS */
+        .alert { padding:12px 16px; border-radius:10px; font-size:14px; margin-bottom:16px; }
+        .alert-error { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#f87171; }
+        .alert-success { background:rgba(6,214,160,0.1); border:1px solid rgba(6,214,160,0.3); color:#06d6a0; }
+
+        /* DIVIDER */
+        .divider { height:1px; background:var(--border2); margin:16px 0; }
+
+        /* AVATAR */
+        .avatar {
+            border-radius:50%; display:flex; align-items:center; justify-content:center;
+            font-weight:700; flex-shrink:0;
+            background:linear-gradient(135deg,var(--accent),var(--accent2));
+        }
+        .avatar-lg { width:80px; height:80px; font-size:32px; }
+        .avatar-md { width:48px; height:48px; font-size:20px; }
+        .avatar-sm { width:36px; height:36px; font-size:15px; }
+
+        /* JOB CARD */
+        .job-card {
+            background:var(--card); border:1px solid var(--border2);
+            border-radius:16px; padding:20px;
+            transition:all 0.25s; cursor:pointer;
+        }
+        .job-card:hover { border-color:var(--border); transform:translateY(-2px); box-shadow:var(--shadow); }
+        .job-meta { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+        .job-skills { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+
+        /* MODAL */
+        .modal-overlay {
+            display:none; position:fixed; inset:0;
+            background:rgba(0,0,0,0.7); backdrop-filter:blur(6px);
+            z-index:1000; align-items:center; justify-content:center;
+        }
+        .modal-overlay.open { display:flex; }
+        .modal {
+            background:var(--card); border:1px solid var(--border);
+            border-radius:20px; padding:28px; width:90%; max-width:520px;
+            max-height:85vh; overflow-y:auto;
+        }
+        .modal-title { font-family:'Clash Display',sans-serif; font-size:20px; margin-bottom:20px; }
+
+        /* TOAST */
+        .toast {
+            position:fixed; bottom:24px; right:24px;
+            background:var(--card2); border:1px solid var(--border);
+            border-radius:12px; padding:14px 20px;
+            font-size:14px; z-index:9999;
+            transform:translateY(80px); opacity:0;
+            transition:all 0.3s;
+        }
+        .toast.show { transform:translateY(0); opacity:1; }
+        .toast.success { border-color:rgba(6,214,160,0.4); color:#06d6a0; }
+        .toast.error { border-color:rgba(239,68,68,0.4); color:#f87171; }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width:6px; }
+        ::-webkit-scrollbar-track { background:var(--bg); }
+        ::-webkit-scrollbar-thumb { background:var(--card2); border-radius:3px; }
+
+        /* RESPONSIVE */
+        @media(max-width:900px) {
+            .grid-3col { grid-template-columns:1fr; }
+            .grid-2col { grid-template-columns:1fr; }
+            .nav-search { display:none; }
+        }
+        @media(max-width:600px) {
+            .page { padding:16px 12px; }
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+{% if session.user_id %}
+<nav class="nav">
+    <div class="nav-inner">
+        <a href="/feed" class="nav-logo">TalentLink</a>
+        <form action="/jobs" method="get" style="flex:1;max-width:300px;">
+            <input type="text" name="q" class="nav-search" placeholder="Search jobs, people..." value="{{ request.args.get('q','') }}">
+        </form>
+        <div class="nav-links">
+            <a href="/feed" class="nav-link {% if request.path=='/feed' %}active{% endif %}">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                Home
+            </a>
+            <a href="/jobs" class="nav-link {% if '/jobs' in request.path %}active{% endif %}">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                Jobs
+            </a>
+            {% if session.role == 'recruiter' %}
+            <a href="/recruiter/dashboard" class="nav-link {% if 'recruiter' in request.path %}active{% endif %}">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                Dashboard
+            </a>
+            {% endif %}
+            <a href="/profile" class="nav-link {% if request.path=='/profile' %}active{% endif %}">
+                <div class="nav-avatar">{{ session.name[0].upper() }}</div>
+                Me
+            </a>
+            <a href="/logout" class="btn btn-ghost btn-sm" style="margin-left:8px;">Logout</a>
+        </div>
+    </div>
+</nav>
+{% endif %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div style="max-width:1200px;margin:12px auto;padding:0 16px;">
+{% for cat, msg in messages %}
+<div class="alert alert-{{ 'error' if cat=='error' else 'success' }}">{{ msg }}</div>
+{% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => t.className = 'toast', 3000);
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+    m.addEventListener('click', e => { if(e.target === m) m.classList.remove('open'); });
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

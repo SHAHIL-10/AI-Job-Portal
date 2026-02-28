@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Recruiter Dashboard — TalentLink{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+        <div>
+            <h1 style="font-family:'Clash Display',sans-serif;font-size:28px;font-weight:700;">Recruiter Dashboard</h1>
+            <p style="color:var(--muted);font-size:14px;margin-top:4px;">Welcome back, {{ user.name }}!</p>
+        </div>
+        <a href="/jobs/post" class="btn btn-primary">+ Post New Job</a>
+    </div>
+
+    <!-- Stats Row -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px;">
+        {% set stats = [('📋', 'Active Jobs', jobs|length, '#6366f1'), ('📨', 'Total Applications', applications|length, '#06d6a0'), ('⏳', 'Pending Review', applications|selectattr('status','eq','pending')|list|length, '#f59e0b'), ('✅', 'Accepted', applications|selectattr('status','eq','accepted')|list|length, '#06d6a0')] %}
+        {% for icon, label, val, color in stats %}
+        <div class="card" style="padding:20px;text-align:center;border-color:{{ color }}22;">
+            <div style="font-size:28px;margin-bottom:8px;">{{ icon }}</div>
+            <div style="font-size:28px;font-family:'Clash Display',sans-serif;font-weight:700;color:{{ color }};">{{ val }}</div>
+            <div style="font-size:13px;color:var(--muted);">{{ label }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:20px;align-items:start;">
+        <!-- My Jobs -->
+        <div>
+            <div class="card">
+                <div class="card-body">
+                    <div style="font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;margin-bottom:16px;">My Posted Jobs</div>
+                    {% if not jobs %}
+                    <div style="text-align:center;padding:24px;color:var(--muted);">
+                        <div style="font-size:32px;margin-bottom:8px;">💼</div>
+                        No jobs posted yet.<br>
+                        <a href="/jobs/post" style="color:#a78bfa;">Post your first job →</a>
+                    </div>
+                    {% endif %}
+                    {% for job in jobs %}
+                    <div style="border:1px solid var(--border2);border-radius:12px;padding:14px;margin-bottom:10px;">
+                        <div style="font-weight:600;font-size:15px;">{{ job.title }}</div>
+                        <div style="font-size:12px;color:var(--muted);margin-top:2px;">{{ job.company }} · {{ job.job_type }}</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+                            <span class="badge badge-gray">{{ job.applicants }} applicants</span>
+                            <span class="badge badge-green">Active</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Applications -->
+        <div>
+            <div class="card">
+                <div class="card-body">
+                    <div style="font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;margin-bottom:16px;">Applications</div>
+                    {% if not applications %}
+                    <div style="text-align:center;padding:40px;color:var(--muted);">
+                        <div style="font-size:40px;margin-bottom:12px;">📭</div>
+                        No applications yet. Post jobs to attract candidates!
+                    </div>
+                    {% endif %}
+                    {% for app in applications %}
+                    <div style="border:1px solid var(--border2);border-radius:14px;padding:18px;margin-bottom:14px;transition:border 0.2s;" onmouseover="this.style.borderColor='rgba(99,102,241,0.3)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.06)'">
+                        <div style="display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <div class="avatar avatar-md">{{ app.student_name[0].upper() }}</div>
+                                <div>
+                                    <a href="/profile/{{ app.student_id }}" style="font-weight:700;font-size:15px;display:block;">{{ app.student_name }}</a>
+                                    <div style="font-size:13px;color:var(--muted);">{{ app.student_headline or 'Job Seeker' }}</div>
+                                    <div style="font-size:12px;color:#a78bfa;margin-top:2px;">For: {{ app.job_title }}</div>
+                                </div>
+                            </div>
+                            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                                {% if app.resume_score %}
+                                <div style="font-size:18px;font-weight:700;color:{% if app.resume_score >= 70 %}#06d6a0{% elif app.resume_score >= 40 %}#f59e0b{% else %}#ef4444{% endif %};">{{ app.resume_score }}% match</div>
+                                {% endif %}
+                                <span class="badge {% if app.status == 'accepted' %}badge-green{% elif app.status == 'rejected' %}badge-red{% else %}badge-yellow{% endif %}">
+                                    {{ app.status.title() }}
+                                </span>
+                            </div>
+                        </div>
+
+                        {% if app.student_skills %}
+                        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;">
+                            {% for skill in app.student_skills[:6] %}
+                            <span class="badge badge-purple" style="font-size:11px;">{{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% if app.cover_letter %}
+                        <div style="margin-top:10px;padding:10px;background:var(--surface);border-radius:8px;font-size:13px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+                            {{ app.cover_letter }}
+                        </div>
+                        {% endif %}
+
+                        <div style="border-top:1px solid var(--border2);margin-top:12px;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:12px;color:var(--muted);">Applied {{ app.applied_at[:10] }}</span>
+                            {% if app.status == 'pending' %}
+                            <div style="display:flex;gap:8px;">
+                                <form method="POST" action="/recruiter/application/{{ app.id }}/status" style="display:inline;">
+                                    <input type="hidden" name="status" value="rejected">
+                                    <button type="submit" class="btn btn-ghost btn-sm" style="color:#f87171;border-color:rgba(239,68,68,0.3);">✗ Reject</button>
+                                </form>
+                                <form method="POST" action="/recruiter/application/{{ app.id }}/status" style="display:inline;">
+                                    <input type="hidden" name="status" value="accepted">
+                                    <button type="submit" class="btn btn-green btn-sm">✓ Accept</button>
+                                </form>
+                            </div>
+                            {% else %}
+                            <span style="font-size:13px;color:var(--muted);">Decision made</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

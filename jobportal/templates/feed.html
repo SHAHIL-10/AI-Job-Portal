@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% block title %}Home — TalentLink{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="grid-3col">
+        <!-- LEFT: Profile Card -->
+        <aside>
+            <div class="card" style="overflow:hidden;">
+                <div style="height:60px;background:linear-gradient(135deg,#6366f1,#8b5cf6);"></div>
+                <div style="padding:0 20px 20px;margin-top:-30px;">
+                    <div class="avatar avatar-lg" style="border:3px solid #0f1024;margin-bottom:12px;">{{ user.name[0].upper() }}</div>
+                    <div style="font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;">{{ user.name }}</div>
+                    <div style="font-size:13px;color:var(--muted);margin-top:2px;">{{ user.headline or ('Recruiter at ' + user.company if user.role == 'recruiter' else 'Job Seeker') }}</div>
+                    {% if user.location %}
+                    <div style="font-size:12px;color:var(--muted);margin-top:6px;">📍 {{ user.location }}</div>
+                    {% endif %}
+                    <div style="border-top:1px solid var(--border2);margin:16px 0;"></div>
+                    <div style="display:flex;justify-content:space-between;font-size:13px;">
+                        <span style="color:var(--muted);">Connections</span>
+                        <span style="color:#a78bfa;font-weight:600;">{{ user.connections|length }}</span>
+                    </div>
+                    <a href="/profile" class="btn btn-outline" style="width:100%;justify-content:center;margin-top:14px;">View Profile</a>
+                    {% if user.role == 'recruiter' %}
+                    <a href="/jobs/post" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;">+ Post a Job</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:16px;">
+                <div class="card-body">
+                    <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">People You May Know</div>
+                    {% set count = namespace(n=0) %}
+                    {% for uid, u in all_users.items() %}
+                        {% if uid != session.user_id and count.n < 4 %}
+                        {% set count.n = count.n + 1 %}
+                        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+                            <a href="/profile/{{ uid }}">
+                                <div class="avatar avatar-sm">{{ u.name[0].upper() }}</div>
+                            </a>
+                            <div style="flex:1;min-width:0;">
+                                <a href="/profile/{{ uid }}" style="font-size:14px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ u.name }}</a>
+                                <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ u.headline or u.role.title() }}</div>
+                            </div>
+                            <button onclick="toggleConnect('{{ uid }}', this)" class="btn btn-ghost btn-sm connect-btn" data-connected="{{ 'true' if uid in user.connections else 'false' }}" style="flex-shrink:0;">
+                                {{ '✓' if uid in user.connections else '+' }}
+                            </button>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER: Job Feed -->
+        <main>
+            <div style="margin-bottom:16px;">
+                <div style="font-family:'Clash Display',sans-serif;font-size:20px;font-weight:700;margin-bottom:4px;">Latest Opportunities</div>
+                <div style="font-size:14px;color:var(--muted);">{{ jobs|length }} jobs available</div>
+            </div>
+
+            {% if not jobs %}
+            <div class="card" style="padding:48px;text-align:center;">
+                <div style="font-size:48px;margin-bottom:16px;">💼</div>
+                <div style="font-family:'Clash Display',sans-serif;font-size:20px;margin-bottom:8px;">No jobs yet</div>
+                <div style="color:var(--muted);font-size:14px;">Be the first to post a job or check back later.</div>
+                {% if user.role == 'recruiter' %}
+                <a href="/jobs/post" class="btn btn-primary" style="margin-top:20px;">Post a Job</a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% for job in jobs %}
+            <div class="job-card" style="margin-bottom:16px;" onclick="openJobModal('{{ job.id }}')">
+                <div style="display:flex;align-items:start;justify-content:space-between;gap:12px;">
+                    <div style="flex:1;">
+                        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+                            <div class="avatar avatar-sm" style="background:linear-gradient(135deg,#6366f1,#06d6a0);">{{ job.company[0].upper() }}</div>
+                            <div>
+                                <div style="font-size:13px;font-weight:600;">{{ job.company }}</div>
+                                <div style="font-size:11px;color:var(--muted);">Posted by {{ job.recruiter_name }} · {{ job.posted_at[:10] }}</div>
+                            </div>
+                        </div>
+                        <h3 style="font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;margin-bottom:4px;">{{ job.title }}</h3>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">
+                            <span class="badge badge-purple">{{ job.job_type }}</span>
+                            {% if job.location %}<span class="badge badge-gray">📍 {{ job.location }}</span>{% endif %}
+                            {% if job.salary %}<span class="badge badge-green">💰 {{ job.salary }}</span>{% endif %}
+                            <span class="badge badge-gray">{{ job.applicants }} applicants</span>
+                        </div>
+                        <p style="font-size:14px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">{{ job.description }}</p>
+                        <div class="job-skills">
+                            {% for skill in job.skills_required[:5] %}
+                            <span class="badge badge-purple">{{ skill }}</span>
+                            {% endfor %}
+                            {% if job.skills_required|length > 5 %}<span class="badge badge-gray">+{{ job.skills_required|length - 5 }}</span>{% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div style="border-top:1px solid var(--border2);margin-top:16px;padding-top:14px;display:flex;justify-content:flex-end;">
+                    {% if user.role == 'student' %}
+                        {% if job.id in user_apps %}
+                        <span class="badge badge-green" style="padding:8px 16px;font-size:13px;">✓ Applied</span>
+                        {% else %}
+                        <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openApplyModal('{{ job.id }}','{{ job.title }}','{{ job.company }}')">Apply Now</button>
+                        {% endif %}
+                    {% else %}
+                    <span class="badge badge-gray">{{ job.applicants }} applicants</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </main>
+
+        <!-- RIGHT: Sidebar -->
+        <aside>
+            <div class="card">
+                <div class="card-body">
+                    <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">Quick Actions</div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <a href="/jobs" class="btn btn-ghost" style="justify-content:flex-start;">🔍 Browse All Jobs</a>
+                        {% if user.role == 'recruiter' %}
+                        <a href="/jobs/post" class="btn btn-primary" style="justify-content:flex-start;">+ Post a Job</a>
+                        <a href="/recruiter/dashboard" class="btn btn-ghost" style="justify-content:flex-start;">📊 My Dashboard</a>
+                        {% else %}
+                        <a href="/profile" class="btn btn-ghost" style="justify-content:flex-start;">✏️ Edit Profile</a>
+                        <button class="btn btn-ghost" style="justify-content:flex-start;" onclick="openModal('analyzeModal')">📄 Analyze Resume</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:16px;">
+                <div class="card-body">
+                    <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">Top Categories</div>
+                    {% set cats = [('💻', 'Engineering', '1.2k'), ('🎨', 'Design', '456'), ('📊', 'Data & AI', '789'), ('☁️', 'Cloud/DevOps', '345'), ('📱', 'Mobile', '234')] %}
+                    {% for icon, cat, count in cats %}
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border2);">
+                        <span style="font-size:14px;">{{ icon }} {{ cat }}</span>
+                        <span style="font-size:12px;color:var(--muted);">{{ count }} jobs</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<!-- Apply Modal -->
+<div class="modal-overlay" id="applyModal">
+    <div class="modal">
+        <h3 class="modal-title">Apply for <span id="applyJobTitle"></span></h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:20px;">at <span id="applyCompany" style="color:#a78bfa;"></span></p>
+        <form id="applyForm" enctype="multipart/form-data">
+            <input type="hidden" id="applyJobId" name="job_id">
+            <div class="form-group">
+                <label class="form-label">Resume (PDF) — Optional but recommended</label>
+                <input type="file" name="resume" accept=".pdf" class="form-input">
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">We'll analyze your resume for skill match score</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Cover Letter</label>
+                <textarea name="cover_letter" class="form-textarea" placeholder="Why are you a great fit for this role?..."></textarea>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('applyModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="applySubmitBtn">Submit Application</button>
+            </div>
+        </form>
+        <div id="applyResult" style="display:none;text-align:center;padding:20px;">
+            <div style="font-size:40px;margin-bottom:12px;">🎉</div>
+            <div style="font-family:'Clash Display',sans-serif;font-size:20px;margin-bottom:8px;">Application Submitted!</div>
+            <div id="applyScoreMsg" style="color:var(--muted);font-size:14px;"></div>
+            <button class="btn btn-primary" style="margin-top:16px;" onclick="location.reload()">Done</button>
+        </div>
+    </div>
+</div>
+
+<!-- Resume Analyze Modal -->
+<div class="modal-overlay" id="analyzeModal">
+    <div class="modal">
+        <h3 class="modal-title">AI Resume Analyzer</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:20px;">Upload your resume to see how well you match a job role.</p>
+        <form id="analyzeForm" enctype="multipart/form-data">
+            <div class="form-group">
+                <label class="form-label">Job Role</label>
+                <select name="job_role" class="form-select">
+                    {% for role in ['Data Scientist','Frontend Developer','Backend Developer','Full Stack Developer','Machine Learning Engineer','DevOps Engineer','Cloud Engineer','Cybersecurity Analyst','Mobile Developer','UI/UX Designer','AI Engineer','Data Analyst','Product Manager','QA Engineer','Database Administrator'] %}
+                    <option>{{ role }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Resume (PDF)</label>
+                <input type="file" name="resume" accept=".pdf" class="form-input" required>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('analyzeModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Analyze</button>
+            </div>
+        </form>
+        <div id="analyzeResult" style="display:none;"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openApplyModal(jobId, title, company) {
+    document.getElementById('applyJobId').value = jobId;
+    document.getElementById('applyJobTitle').textContent = title;
+    document.getElementById('applyCompany').textContent = company;
+    document.getElementById('applyForm').style.display = 'block';
+    document.getElementById('applyResult').style.display = 'none';
+    openModal('applyModal');
+}
+
+function openJobModal(jobId) { /* future detail view */ }
+
+document.getElementById('applyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const jobId = document.getElementById('applyJobId').value;
+    const btn = document.getElementById('applySubmitBtn');
+    btn.textContent = 'Submitting...'; btn.disabled = true;
+    const fd = new FormData(e.target);
+    try {
+        const res = await fetch(`/jobs/apply/${jobId}`, { method:'POST', body:fd });
+        const data = await res.json();
+        if(data.success) {
+            document.getElementById('applyForm').style.display = 'none';
+            document.getElementById('applyResult').style.display = 'block';
+            const scoreMsg = data.score ? `Your resume matched ${data.score}% of required skills!` : 'Application received!';
+            document.getElementById('applyScoreMsg').textContent = scoreMsg;
+        } else {
+            showToast(data.error || 'Error submitting application', 'error');
+            btn.textContent = 'Submit Application'; btn.disabled = false;
+        }
+    } catch(err) {
+        showToast('Network error', 'error');
+        btn.textContent = 'Submit Application'; btn.disabled = false;
+    }
+});
+
+document.getElementById('analyzeForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.textContent = 'Analyzing...'; btn.disabled = true;
+    const fd = new FormData(e.target);
+    const res = await fetch('/api/analyze', { method:'POST', body:fd });
+    const data = await res.json();
+    btn.textContent = 'Analyze'; btn.disabled = false;
+    if(data.error) { showToast(data.error, 'error'); return; }
+    const r = document.getElementById('analyzeResult');
+    r.style.display = 'block';
+    r.innerHTML = `
+        <div style="text-align:center;padding:20px 0;">
+            <div style="font-size:56px;font-family:'Clash Display',sans-serif;font-weight:700;color:${data.grade_color};">${data.score}%</div>
+            <div style="font-size:18px;font-weight:600;margin-bottom:16px;">${data.grade} Match</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+            <div style="background:rgba(6,214,160,0.08);border:1px solid rgba(6,214,160,0.2);border-radius:12px;padding:14px;">
+                <div style="font-size:12px;color:#06d6a0;margin-bottom:8px;font-weight:600;">✓ MATCHED SKILLS</div>
+                ${data.matched.map(s => `<span class="badge badge-green" style="margin:2px;">${s}</span>`).join('')}
+            </div>
+            <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);border-radius:12px;padding:14px;">
+                <div style="font-size:12px;color:#f87171;margin-bottom:8px;font-weight:600;">✗ MISSING SKILLS</div>
+                ${data.missing.map(s => `<span class="badge badge-red" style="margin:2px;">${s}</span>`).join('')}
+            </div>
+        </div>
+        ${data.suggestions.length ? `<div><div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:8px;">RECOMMENDED COURSES</div>
+        ${data.suggestions.slice(0,3).map(s => `<div style="background:var(--surface);border-radius:8px;padding:10px 12px;margin-bottom:6px;font-size:13px;">📚 <strong>${s.skill}</strong>: ${s.course}</div>`).join('')}</div>` : ''}
+    `;
+});
+
+async function toggleConnect(userId, btn) {
+    const res = await fetch(`/connect/${userId}`, { method:'POST' });
+    const data = await res.json();
+    if(data.connected !== undefined) {
+        btn.textContent = data.connected ? '✓' : '+';
+        btn.dataset.connected = data.connected ? 'true' : 'false';
+        showToast(data.connected ? 'Connected!' : 'Disconnected', data.connected ? 'success' : 'error');
+    }
+}
+</script>
+{% endblock %}

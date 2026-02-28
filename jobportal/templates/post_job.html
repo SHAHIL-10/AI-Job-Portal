@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Post a Job — TalentLink{% endblock %}
+
+{% block content %}
+<div class="page" style="max-width:800px;margin:0 auto;">
+    <div style="margin-bottom:24px;">
+        <a href="/feed" style="color:var(--muted);font-size:14px;">← Back to Feed</a>
+        <h1 style="font-family:'Clash Display',sans-serif;font-size:32px;font-weight:700;margin-top:12px;">Post a Job</h1>
+        <p style="color:var(--muted);font-size:15px;margin-top:6px;">Find the best talent for your team</p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="POST" action="/jobs/post">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                    <div class="form-group" style="grid-column:span 2;">
+                        <label class="form-label">Job Title *</label>
+                        <input type="text" name="title" class="form-input" placeholder="e.g. Senior Frontend Developer" required style="font-size:18px;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Company *</label>
+                        <input type="text" name="company" class="form-input" value="{{ user.company }}" placeholder="Company name" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Location</label>
+                        <input type="text" name="location" class="form-input" placeholder="e.g. Remote, Mumbai, Bangalore">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Job Type</label>
+                        <select name="job_type" class="form-select">
+                            <option>Full-time</option>
+                            <option>Part-time</option>
+                            <option>Remote</option>
+                            <option>Internship</option>
+                            <option>Contract</option>
+                            <option>Freelance</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Salary Range</label>
+                        <input type="text" name="salary" class="form-input" placeholder="e.g. ₹8-12 LPA, $80k-$100k">
+                    </div>
+                    <div class="form-group" style="grid-column:span 2;">
+                        <label class="form-label">Job Description *</label>
+                        <textarea name="description" class="form-textarea" style="min-height:140px;" placeholder="Describe the role, responsibilities, and what makes it exciting..." required></textarea>
+                    </div>
+                    <div class="form-group" style="grid-column:span 2;">
+                        <label class="form-label">Requirements</label>
+                        <textarea name="requirements" class="form-textarea" style="min-height:100px;" placeholder="List the qualifications, education, and experience required..."></textarea>
+                    </div>
+                    <div class="form-group" style="grid-column:span 2;">
+                        <label class="form-label">Required Skills (comma-separated)</label>
+                        <input type="text" name="skills_required" class="form-input" placeholder="e.g. React, Node.js, PostgreSQL, Docker">
+                        <div style="font-size:12px;color:var(--muted);margin-top:4px;">These skills will be used to match candidates' resumes using AI</div>
+                    </div>
+                </div>
+                <div style="border-top:1px solid var(--border2);margin-top:8px;padding-top:20px;display:flex;gap:12px;justify-content:flex-end;">
+                    <a href="/feed" class="btn btn-ghost">Cancel</a>
+                    <button type="submit" class="btn btn-primary" style="min-width:140px;">🚀 Post Job</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;background:rgba(99,102,241,0.05);border-color:rgba(99,102,241,0.2);">
+        <div class="card-body">
+            <div style="font-size:14px;font-weight:600;color:#a78bfa;margin-bottom:8px;">💡 Tips for a great job post</div>
+            <div style="font-size:13px;color:var(--muted);line-height:1.7;">
+                • Be specific about the role and responsibilities — candidates want to know exactly what they'll do.<br>
+                • Include salary range to attract more qualified applicants.<br>
+                • List skills accurately — our AI uses these to score candidate resumes.<br>
+                • Mention remote/hybrid options as this significantly increases applications.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

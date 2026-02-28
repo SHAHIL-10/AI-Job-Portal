@@ -1,0 +1,23 @@
+{
+  "users": {
+    "0f7bbe0b-3c3a-4f6b-9fe2-9352798636f5": {
+      "id": "0f7bbe0b-3c3a-4f6b-9fe2-9352798636f5",
+      "name": "SHAHIL MOLLA",
+      "email": "mollashahil4@gmail.com",
+      "password": "scrypt:32768:8:1$i3Bo9okW729jxP6g$4c8a63aab970c46669a5e318e6bde0a25cd7de3cd961760860b3615dc9b820b7529409c7c415013f90810c58fae20f3a93fb1d3b5dbf377b3e38848345662a50",
+      "role": "student",
+      "company": "",
+      "headline": "",
+      "bio": "",
+      "skills": [],
+      "location": "",
+      "avatar": "S",
+      "joined": "2026-02-28",
+      "connections": [],
+      "education": "",
+      "experience": ""
+    }
+  },
+  "jobs": [],
+  "applications": []
+}
